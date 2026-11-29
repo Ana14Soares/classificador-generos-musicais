@@ -1,22 +1,28 @@
 """
 00b_selecao_de_features.py
 ==========================
-Experimento que fundamenta a selecao das variaveis preditoras.
+Experimentos que fundamentam a selecao das variaveis preditoras.
 
-A analise exploratoria mostra que todas as 12 features adotadas sao
+A analise exploratoria mostra que todas as 12 variaveis candidatas sao
 estatisticamente significativas (ANOVA, p < 0,001). Este script responde a
-pergunta complementar: *incluir mais variaveis melhoraria o modelo?*
+duas perguntas complementares.
 
-Sao comparados quatro conjuntos de features, com o mesmo algoritmo e a mesma
-divisao treino/teste:
+PARTE 1 - Incluir mais variaveis melhoraria o modelo?
+Sao comparados quatro conjuntos de features, com o mesmo algoritmo:
 
   (A) apenas os 10 atributos acusticos continuos;
   (B) conjunto A + variaveis musicais categoricas (key, mode, time_signature);
-  (C) conjunto A + explicit + popularity  -> conjunto adotado no trabalho;
+  (C) conjunto A + explicit + popularity  -> as 12 candidatas;
   (D) todas as variaveis disponiveis.
 
 Cada conjunto e avaliado com as duas variantes relevantes do Naive Bayes,
 para verificar se a conclusao se mantem independentemente da formulacao.
+
+PARTE 2 - Quais das 12 candidatas sao realmente necessarias?
+Eliminacao retroativa (backward elimination): a cada passo, remove-se a
+variavel cuja ausencia produz o MAIOR F1-macro (a que menos faz falta), ate
+restar uma. Avaliacao feita apenas no conjunto de treinamento, para que o
+conjunto de teste nao participe da escolha. Resultado: 9 variaveis adotadas.
 
 Execucao:
     python src/00b_selecao_de_features.py
@@ -29,7 +35,7 @@ import warnings
 from pathlib import Path
 
 import pandas as pd
-from sklearn.model_selection import StratifiedKFold, cross_val_score
+from sklearn.model_selection import StratifiedKFold, cross_val_score, train_test_split
 from sklearn.naive_bayes import CategoricalNB, GaussianNB
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import KBinsDiscretizer, PowerTransformer
@@ -39,6 +45,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from preparacao import (  # noqa: E402
     ALVO,
     DIR_RESULTADOS,
+    FEATURES_CANDIDATAS,
+    PROPORCAO_TESTE,
     SEMENTE,
     carregar_base_completa,
     garantir_diretorios,
@@ -55,40 +63,44 @@ ACUSTICAS = [
 CONJUNTOS = {
     "(A) apenas atributos acusticos": ACUSTICAS,
     "(B) A + key, mode, time_signature": ACUSTICAS + ["key", "mode", "time_signature"],
-    "(C) A + explicit, popularity [adotado]": ACUSTICAS + ["explicit", "popularity"],
+    "(C) A + explicit, popularity [12 candidatas]": ACUSTICAS + ["explicit", "popularity"],
     "(D) todas as variaveis disponiveis": ACUSTICAS + ["explicit", "popularity",
                                                        "key", "mode", "time_signature"],
 }
+
+
+def modelo_categorico() -> Pipeline:
+    return Pipeline([
+        ("discretizar", KBinsDiscretizer(n_bins=24, encode="ordinal",
+                                         strategy="quantile")),
+        ("nb", CategoricalNB(alpha=0.1)),
+    ])
+
 
 MODELOS = {
     "Yeo-Johnson + GaussianNB": Pipeline([
         ("transformar", PowerTransformer(method="yeo-johnson", standardize=True)),
         ("nb", GaussianNB()),
     ]),
-    "Discretizacao + CategoricalNB": Pipeline([
-        ("discretizar", KBinsDiscretizer(n_bins=24, encode="ordinal",
-                                         strategy="quantile")),
-        ("nb", CategoricalNB(alpha=0.1)),
-    ]),
+    "Discretizacao + CategoricalNB": modelo_categorico(),
 }
 
 
-def main() -> None:
-    garantir_diretorios()
+# ---------------------------------------------------------------------------
+# Parte 1 - comparacao de conjuntos
+# ---------------------------------------------------------------------------
+
+def comparar_conjuntos(df: pd.DataFrame, cv) -> None:
     print("\n" + "=" * 78)
-    print("SELECAO DAS VARIAVEIS PREDITORAS")
+    print("PARTE 1 - COMPARACAO DE CONJUNTOS DE VARIAVEIS")
     print("Validacao cruzada estratificada (5 folds), metrica: F1-macro")
     print("=" * 78 + "\n")
 
-    df = preparar_dados(carregar_base_completa(), verbose=False)
-    df["explicit"] = df["explicit"].astype(int)
     y = df[ALVO]
-    cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=SEMENTE)
-
     linhas = []
     for nome_conj, feats in CONJUNTOS.items():
         registro = {"conjunto": nome_conj, "n_features": len(feats)}
-        saida = [f"{nome_conj:<40} ({len(feats):>2} features)"]
+        saida = [f"{nome_conj:<44} ({len(feats):>2} features)"]
         for nome_mdl, mdl in MODELOS.items():
             pontos = cross_val_score(mdl, df[feats], y, cv=cv,
                                      scoring="f1_macro", n_jobs=-1)
@@ -97,32 +109,65 @@ def main() -> None:
         linhas.append(registro)
         print("\n".join(saida) + "\n")
 
-    tabela = pd.DataFrame(linhas)
-    tabela.to_csv(DIR_RESULTADOS / "selecao_de_features.csv", index=False)
+    pd.DataFrame(linhas).to_csv(DIR_RESULTADOS / "selecao_de_features.csv",
+                                index=False)
 
     print("-" * 78)
-    print("CONCLUSAO")
+    print(
+        "1) 'explicit' e 'popularity' (A -> C) produzem o unico ganho expressivo\n"
+        "   (0,7299 -> 0,8138 no modelo adotado).\n"
+        "2) 'key', 'mode' e 'time_signature' (C -> D) NAO trazem ganho util\n"
+        "   (+0,0006, dentro da variacao entre folds) e foram excluidas.\n"
+        "   Resultado da parte 1: 12 variaveis candidatas."
+    )
+
+
+# ---------------------------------------------------------------------------
+# Parte 2 - eliminacao retroativa
+# ---------------------------------------------------------------------------
+
+def eliminacao_retroativa(df: pd.DataFrame, cv) -> None:
+    print("\n" + "=" * 78)
+    print("PARTE 2 - ELIMINACAO RETROATIVA (12 -> 1 variavel)")
+    print("Apenas conjunto de treinamento; validacao cruzada de 5 folds")
+    print("=" * 78 + "\n")
+
+    X, y = df[FEATURES_CANDIDATAS], df[ALVO]
+    X_tr, _, y_tr, _ = train_test_split(
+        X, y, test_size=PROPORCAO_TESTE, random_state=SEMENTE, stratify=y)
+
+    def avaliar(colunas):
+        notas = cross_val_score(modelo_categorico(), X_tr[colunas], y_tr,
+                                cv=cv, scoring="f1_macro", n_jobs=-1)
+        return notas.mean(), notas.std()
+
+    atuais = list(FEATURES_CANDIDATAS)
+    media, _ = avaliar(atuais)
+    print(f"{len(atuais):>2} variaveis   F1-macro = {media:.4f}")
+
+    while len(atuais) > 1:
+        _, removida = max(
+            (avaliar([c for c in atuais if c != f])[0], f) for f in atuais)
+        atuais.remove(removida)
+        media, desvio = avaliar(atuais)
+        print(f"{len(atuais):>2} variaveis   F1-macro = {media:.4f} "
+              f"(+/- {desvio:.4f})   removida: {removida}")
+
     print("-" * 78)
     print(
-        "1) 'explicit' e 'popularity' (A -> C) produzem o unico ganho expressivo:\n"
-        "   +0,084 no F1-macro do modelo adotado (0,7299 -> 0,8138). E o que\n"
-        "   fundamenta o conjunto de 12 variaveis usado no trabalho.\n\n"
-        "2) 'key', 'mode' e 'time_signature' (C -> D) NAO trazem ganho util:\n"
-        "   a diferenca de +0,0006 no modelo adotado esta dentro da variacao\n"
-        "   entre folds, ou seja, e ruido e nao melhoria real. Na variante\n"
-        "   gaussiana as tres chegam a prejudicar o desempenho (-0,009 em A -> B\n"
-        "   e -0,009 em C -> D).\n\n"
-        "   Explicacao estatistica:\n"
-        "     * 'key' e nominal (0 a 11) e nao possui ordem natural: tratada como\n"
-        "       numerica, induz uma relacao de grandeza que nao existe na musica;\n"
-        "     * 'time_signature' tem variancia quase nula (89% em compasso 4/4);\n"
-        "     * no Naive Bayes cada feature entra no produto de verossimilhancas,\n"
-        "       de modo que variaveis pouco informativas diluem o sinal das demais.\n\n"
-        "   Decisao: as tres foram excluidas por PARCIMONIA. Sem ganho mensuravel,\n"
-        "   o conjunto menor e preferivel - menos campos no formulario da\n"
-        "   aplicacao web e um modelo mais simples de explicar e manter."
+        "De 12 ate 9 variaveis o F1-macro nao cai (~0,81); a partir de 8 comeca\n"
+        "a perda. Foram removidas energy (redundante com loudness e\n"
+        "acousticness), liveness e explicit (sinal ja contido em speechiness e\n"
+        "popularity). Decisao por PARCIMONIA: 9 variaveis no modelo final."
     )
-    print(f"\nTabela salva em: {DIR_RESULTADOS / 'selecao_de_features.csv'}")
+
+
+def main() -> None:
+    garantir_diretorios()
+    df = preparar_dados(carregar_base_completa(), verbose=False)
+    cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=SEMENTE)
+    comparar_conjuntos(df, cv)
+    eliminacao_retroativa(df, cv)
 
 
 if __name__ == "__main__":

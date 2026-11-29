@@ -1,54 +1,55 @@
 real,previsto,casos,perc_da_classe
-Hip-Hop,Reggaeton,24,13.71
-Techno,Death Metal,23,11.5
+Hip-Hop,Reggaeton,28,16.0
+Sleep / Relaxamento,Música Clássica,22,12.72
 Reggaeton,Hip-Hop,20,11.3
-Música Clássica,Ópera,18,10.11
-Sleep / Relaxamento,Música Clássica,16,9.25
-Ópera,Música Clássica,15,7.89
-Jazz,Ópera,13,6.6
-Música Clássica,Jazz,11,6.18
-Hip-Hop,Techno,10,5.71
-Jazz,Música Clássica,8,4.06
-Death Metal,Techno,8,4.04
-Techno,Reggaeton,8,4.0
-Comédia / Falado,Reggaeton,8,4.02
-Música Clássica,Sleep / Relaxamento,8,4.49
-Jazz,Hip-Hop,7,3.55
-Jazz,Forró,7,3.55
-Reggaeton,Forró,7,3.95
-Jazz,Techno,6,3.05
-Ópera,Comédia / Falado,6,3.16
-Comédia / Falado,Techno,6,3.02
-Sleep / Relaxamento,Jazz,6,3.47
-Comédia / Falado,Hip-Hop,6,3.02
-Música Clássica,Forró,5,2.81
-Ópera,Death Metal,5,2.63
-Jazz,Reggaeton,5,2.54
-Ópera,Jazz,5,2.63
-Sleep / Relaxamento,Ópera,5,2.89
+Música Clássica,Sleep / Relaxamento,16,8.99
+Techno,Death Metal,16,8.0
+Ópera,Música Clássica,16,8.42
+Música Clássica,Jazz,13,7.3
+Música Clássica,Ópera,13,7.3
+Jazz,Ópera,11,5.58
+Comédia / Falado,Reggaeton,10,5.03
+Jazz,Hip-Hop,10,5.08
+Reggaeton,Forró,10,5.65
+Ópera,Death Metal,9,4.74
+Hip-Hop,Techno,9,5.14
+Jazz,Forró,9,4.57
+Ópera,Comédia / Falado,7,3.68
+Hip-Hop,Jazz,7,4.0
+Techno,Hip-Hop,7,3.5
+Jazz,Música Clássica,6,3.05
+Música Clássica,Comédia / Falado,6,3.37
+Techno,Reggaeton,6,3.0
+Death Metal,Techno,4,2.02
+Música Clássica,Forró,4,2.25
+Sleep / Relaxamento,Ópera,4,2.31
 Ópera,Sleep / Relaxamento,4,2.11
-Techno,Hip-Hop,4,2.0
-Techno,Ópera,4,2.0
-Ópera,Techno,4,2.11
-Música Clássica,Comédia / Falado,4,2.25
-Comédia / Falado,Jazz,4,2.01
-Hip-Hop,Jazz,4,2.29
-Comédia / Falado,Ópera,3,1.51
+Comédia / Falado,Techno,4,2.01
+Jazz,Techno,4,2.03
+Ópera,Jazz,4,2.11
+Comédia / Falado,Jazz,3,1.51
+Jazz,Reggaeton,3,1.52
+Techno,Ópera,3,1.5
+Techno,Forró,3,1.5
+Techno,Comédia / Falado,3,1.5
+Forró,Reggaeton,3,1.5
 Hip-Hop,Forró,3,1.71
-Hip-Hop,Death Metal,3,1.71
-Ópera,Hip-Hop,2,1.05
+Forró,Jazz,3,1.5
+Comédia / Falado,Hip-Hop,2,1.01
+Forró,Techno,2,1.0
+Sleep / Relaxamento,Jazz,2,1.16
+Hip-Hop,Death Metal,2,1.14
+Comédia / Falado,Ópera,2,1.01
 Forró,Hip-Hop,2,1.0
-Música Clássica,Techno,2,1.12
-Forró,Reggaeton,2,1.0
-Forró,Jazz,2,1.0
+Ópera,Techno,1,0.53
 Death Metal,Ópera,1,0.51
-Techno,Comédia / Falado,1,0.5
-Death Metal,Sleep / Relaxamento,1,0.51
-Techno,Jazz,1,0.5
-Forró,Death Metal,1,0.5
-Reggaeton,Jazz,1,0.56
 Reggaeton,Techno,1,0.56
-Jazz,Sleep / Relaxamento,1,0.51
 Comédia / Falado,Forró,1,0.5
-Forró,Techno,1,0.5
+Sleep / Relaxamento,Death Metal,1,0.58
+Ópera,Hip-Hop,1,0.53
+Música Clássica,Techno,1,0.56
 Death Metal,Comédia / Falado,1,0.51
+Jazz,Death Metal,1,0.51
+Techno,Jazz,1,0.5
+Jazz,Sleep / Relaxamento,1,0.51
+Música Clássica,Death Metal,1,0.56

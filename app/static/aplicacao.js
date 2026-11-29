@@ -6,7 +6,8 @@
 (function () {
   "use strict";
 
-  const { features, info } = window.CONFIG;
+   const { features, info, rotulos, urlImagens } =
+    JSON.parse(document.getElementById("config").textContent);
 
   const $ = (id) => document.getElementById(id);
 
@@ -20,13 +21,13 @@
   const resultadoBloco   = $("resultado-conteudo");
   const blocoComparacao  = $("comparacao");
   const faixaCarregada   = $("faixa-carregada");
+  const listaRanking     = $("lista-ranking");
 
-  /** Gênero real da faixa carregada da base (null quando o usuário digitou). */
+  /** Gênero real (código, ex.: "forro") da faixa carregada; null se digitada. */
   let generoRealAtual = null;
 
   /* ------------------------------------------------------------ utilidades */
 
-  /** Formata milissegundos como "3min 30s". */
   function formatarDuracao(ms) {
     const total = Math.round(ms / 1000);
     const min = Math.floor(total / 60);
@@ -35,30 +36,43 @@
   }
 
   /**
-   * Formata um percentual evitando exibir "100,00%" ou "0,00%" por
-   * arredondamento: o Naive Bayes produz probabilidades extremas, mas nunca
-   * exatamente 1 ou 0, e mostrar certeza absoluta seria enganoso.
+   * Formata um percentual evitando "100,00%" ou "0,00%" enganosos: o Naive
+   * Bayes produz probabilidades extremas, mas nunca exatamente 1 ou 0.
    */
   function formatarPercentual(p) {
     if (p >= 99.995) return "> 99,99%";
-    if (p > 0 && p < 0.005) return "< 0,01%";
+    if (p > 0 && p < 0.005) return "0,00%";
     return `${p.toFixed(2).replace(".", ",")}%`;
   }
 
-  /** Limita um valor ao intervalo válido da feature. */
   function limitar(valor, min, max) {
     return Math.min(max, Math.max(min, valor));
   }
 
-  /** Arredonda conforme o passo da feature, evitando ruído de ponto flutuante. */
   function arredondar(valor, passo) {
     const casas = (String(passo).split(".")[1] || "").length;
     return Number(valor.toFixed(casas));
   }
 
+  /** Atualiza o texto "≈ Xmin Ys" abaixo do campo de duração. */
   function atualizarAuxiliarDuracao() {
     const aux = $("auxiliar-duration");
-    if (aux) aux.textContent = formatarDuracao(Number($("campo-duration_ms").value));
+    const campo = $("campo-duration_ms");
+    if (aux && campo) aux.textContent = formatarDuracao(Number(campo.value));
+  }
+
+  /** Pinta a parte preenchida do trilho do controle deslizante. */
+  function pintarTrilho(f) {
+    const deslizante = $(`faixa-${f}`);
+    if (!deslizante) return;
+    const pct = ((deslizante.value - info[f].min) / (info[f].max - info[f].min)) * 100;
+    deslizante.style.setProperty("--pct", `${limitar(pct, 0, 100)}%`);
+  }
+
+  /** Coloca a ilustração do gênero dentro de um contêiner. */
+  function definirArte(conteiner, classe) {
+    if (!conteiner) return;
+    conteiner.innerHTML = `<img src="${urlImagens}${classe}.png" alt="" aria-hidden="true">`;
   }
 
   /* ----------------------------------------- sincronização slider <-> input */
@@ -70,10 +84,7 @@
     const numero = $(`campo-${f}`);
     if (!deslizante || !numero) return;
 
-    // Rolar a página com o cursor sobre um controle deslizante ou campo
-    // numérico altera o valor silenciosamente e corrompe a previsão. Aqui o
-    // valor anterior e restaurado logo apos a rolagem, sem bloquear o scroll
-    // da pagina (o que prejudicaria a navegacao em um formulario longo).
+    // Rolar a página com o cursor sobre um controle não deve alterar valores.
     const protegerDaRoda = (elemento) => {
       elemento.addEventListener("wheel", () => {
         const anterior = elemento.value;
@@ -83,6 +94,7 @@
             elemento.value = anterior;
             deslizante.value = anterior;
             numero.value = anterior;
+            pintarTrilho(f);
             if (f === "duration_ms") atualizarAuxiliarDuracao();
           }
         });
@@ -94,6 +106,7 @@
     deslizante.addEventListener("input", () => {
       numero.value = deslizante.value;
       numero.classList.remove("invalido");
+      pintarTrilho(f);
       if (f === "duration_ms") atualizarAuxiliarDuracao();
     });
 
@@ -105,24 +118,25 @@
       }
       numero.classList.remove("invalido");
       deslizante.value = limitar(bruto, info[f].min, info[f].max);
+      pintarTrilho(f);
       if (f === "duration_ms") atualizarAuxiliarDuracao();
     });
 
-    // Ao sair do campo, corrige valores fora do intervalo permitido.
     numero.addEventListener("blur", () => {
       const bruto = parseFloat(numero.value);
-      if (Number.isNaN(bruto)) {
-        numero.value = info[f].padrao;
-      } else {
-        numero.value = arredondar(limitar(bruto, info[f].min, info[f].max), info[f].passo);
-      }
+      numero.value = Number.isNaN(bruto)
+        ? info[f].padrao
+        : arredondar(limitar(bruto, info[f].min, info[f].max), info[f].passo);
       numero.classList.remove("invalido");
       deslizante.value = numero.value;
+      pintarTrilho(f);
       if (f === "duration_ms") atualizarAuxiliarDuracao();
     });
+
+    pintarTrilho(f);
   });
 
-  // Alternador de conteúdo explícito
+  // Alternador de conteúdo explícito (caso a variável volte ao modelo)
   const checkExplicito = $("campo-explicit-check");
   if (checkExplicito) {
     checkExplicito.addEventListener("change", () => {
@@ -152,9 +166,26 @@
       $(`campo-${f}`).value = ajustado;
       $(`faixa-${f}`).value = ajustado;
       $(`campo-${f}`).classList.remove("invalido");
+      pintarTrilho(f);
     });
     atualizarAuxiliarDuracao();
   }
+
+  /** Volta o ranking para a ordem original, sem probabilidades. */
+  function limparRanking() {
+    const itens = Array.from(listaRanking.children)
+      .sort((a, b) => Number(a.dataset.ordem || 0) - Number(b.dataset.ordem || 0));
+    itens.forEach((li, i) => {
+      li.classList.remove("destaque");
+      li.querySelector(".indice-num").textContent = String(i + 1).padStart(2, "0");
+      li.querySelector(".genero-pct").textContent = "—";
+      li.querySelector(".genero-barra").style.width = "0";
+      listaRanking.appendChild(li);
+    });
+    $("ranking-nota").textContent = "Faça uma previsão para ordenar";
+  }
+
+  Array.from(listaRanking.children).forEach((li, i) => { li.dataset.ordem = i; });
 
   function restaurarPadroes() {
     const padroes = {};
@@ -167,6 +198,8 @@
     avisoErro.classList.add("oculto");
     resultadoBloco.classList.add("oculto");
     estadoVazio.classList.remove("oculto");
+    $("resultado").className = "cartao-resultado arte-jazz";
+    limparRanking();
   }
 
   btnLimpar.addEventListener("click", restaurarPadroes);
@@ -184,11 +217,13 @@
       if (!dados.ok) throw new Error(dados.erro || "Não foi possível carregar o exemplo.");
 
       definirValores(dados.valores);
-      generoRealAtual = dados.rotulo_real;
+      generoRealAtual = dados.genero_real;
 
       $("faixa-nome").textContent = dados.nome;
-      $("faixa-artista").textContent = `— ${dados.artista}`;
+      $("faixa-artista").textContent = dados.artista;
       $("faixa-genero").textContent = dados.rotulo_real;
+      $("faixa-capa").className = `faixa-capa arte-${dados.genero_real}`;
+      definirArte($("faixa-capa"), dados.genero_real);
       faixaCarregada.classList.remove("oculto");
       avisoErro.classList.add("oculto");
     } catch (erro) {
@@ -210,60 +245,61 @@
     btnPrever.querySelector(".btn-texto-conteudo").textContent =
       ativo ? "Calculando…" : "Prever gênero";
     btnPrever.querySelector(".carregando").classList.toggle("oculto", !ativo);
+    btnPrever.querySelector(".icone").classList.toggle("oculto", ativo);
+  }
+
+  function renderizarRanking(ranking) {
+    ranking.forEach((item, indice) => {
+      const li = listaRanking.querySelector(`[data-classe="${item.classe}"]`);
+      if (!li) return;
+      li.classList.toggle("destaque", indice === 0);
+      li.querySelector(".indice-num").textContent = String(indice + 1).padStart(2, "0");
+      li.querySelector(".genero-pct").textContent = formatarPercentual(item.percentual);
+      const barra = li.querySelector(".genero-barra");
+      barra.style.width = "0";
+      listaRanking.appendChild(li); // reordena: maior probabilidade primeiro
+      requestAnimationFrame(() => { barra.style.width = `${item.percentual}%`; });
+    });
+    $("ranking-nota").textContent = "Da maior para a menor probabilidade";
   }
 
   function renderizarResultado(dados) {
     estadoVazio.classList.add("oculto");
     resultadoBloco.classList.remove("oculto");
 
-    $("resultado-emoji").textContent = dados.emoji;
     $("resultado-genero").textContent = dados.rotulo;
+    $("resultado-genero").classList.toggle("nome-longo", dados.rotulo.length > 10);
+    definirArte($("resultado-arte"), dados.classe);
+    $("resultado").className = `cartao-resultado arte-${dados.classe}`;
     $("resultado-confianca").textContent = formatarPercentual(dados.confianca);
     $("texto-confianca").textContent = dados.texto_confianca;
 
     const barra = $("medidor-barra");
-    barra.className = "medidor-barra " + dados.nivel_confianca;
-    // Pequeno atraso para a transição CSS ser perceptível.
+    barra.style.width = "0";
     requestAnimationFrame(() => { barra.style.width = `${dados.confianca}%`; });
 
     // Comparação com o gênero real, quando a faixa veio da base.
     if (generoRealAtual) {
-      const acertou = generoRealAtual === dados.rotulo;
+      const acertou = generoRealAtual === dados.classe;
+      const nomeReal = rotulos[generoRealAtual] || generoRealAtual;
       blocoComparacao.className = "comparacao " + (acertou ? "acerto" : "erro");
+      $("comparacao-icone").setAttribute("d", acertou ? "M5 12l5 5L20 7" : "M6 6l12 12M18 6L6 18");
+      $("comparacao-titulo").textContent = acertou ? "Deu match!" : "Não foi dessa vez";
       $("comparacao-texto").textContent = acertou
-        ? `✓ O modelo acertou: a faixa realmente é ${generoRealAtual}.`
-        : `✗ O gênero real desta faixa é ${generoRealAtual}.`;
+        ? `O modelo acertou: a faixa realmente é ${nomeReal}.`
+        : `O gênero real desta faixa é ${nomeReal}.`;
       blocoComparacao.classList.remove("oculto");
     } else {
       blocoComparacao.classList.add("oculto");
     }
 
-    // Ranking de probabilidades
-    const lista = $("lista-ranking");
-    lista.innerHTML = "";
-    dados.ranking.forEach((item, indice) => {
-      const li = document.createElement("li");
-      li.className = "item-ranking" + (indice === 0 ? " destaque" : "");
-      li.innerHTML = `
-        <div class="item-ranking-topo">
-          <span>${item.emoji}</span>
-          <span>${item.rotulo}</span>
-        </div>
-        <span class="item-ranking-valor">${formatarPercentual(item.percentual)}</span>
-        <div class="item-trilha"><div class="item-barra"></div></div>
-      `;
-      lista.appendChild(li);
-      requestAnimationFrame(() => {
-        li.querySelector(".item-barra").style.width = `${item.percentual}%`;
-      });
-    });
+    renderizarRanking(dados.ranking);
   }
 
   formulario.addEventListener("submit", async (evento) => {
     evento.preventDefault();
     avisoErro.classList.add("oculto");
 
-    // Monta o payload a partir dos campos do formulário.
     const payload = {};
     let invalido = null;
 

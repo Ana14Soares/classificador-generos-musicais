@@ -3,212 +3,271 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Classificador de Gêneros Musicais — Naive Bayes</title>
+  <title>Experimente a faixa — Classificador de Gêneros Musicais</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}">
   <link rel="icon"
-        href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎵</text></svg>">
+        href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='24' fill='%23CDF23A'/><circle cx='50' cy='50' r='22' fill='%231B2440'/><circle cx='50' cy='50' r='7' fill='%23CDF23A'/></svg>">
 </head>
 <body>
 
-<header class="cabecalho">
-  <div class="cabecalho-conteudo">
-    <div class="marca">
-      <span class="marca-icone">🎵</span>
+{# Ilustracoes dos generos: static/img/<genero>.png #}
+{% macro arte(c) -%}
+  <img src="{{ url_for('static', filename='img/' ~ c ~ '.png') }}" alt="" aria-hidden="true">
+{%- endmacro %}
+
+<main class="pagina">
+
+  {# ------------------------------------------------------------ topo #}
+  <header class="topo">
+    <div>
+      <span class="sobretitulo">Características acústicas</span>
+      <h1>Experimente a faixa</h1>
+      <p class="topo-sub">Ajuste as características da faixa ou carregue uma música real da base.</p>
+    </div>
+    <dl class="numeros-topo">
       <div>
-        <h1>Classificador de Gêneros Musicais</h1>
-        <p class="subtitulo">Naive Bayes aplicado às características acústicas do Spotify</p>
+        <dt>{{ ('%.1f'|format(metadados.metricas_teste.acuracia * 100)).replace('.', ',') }}%</dt>
+        <dd>de acurácia</dd>
       </div>
-    </div>
-    <div class="indicadores">
-      <div class="indicador">
-        <strong>{{ '%.1f'|format(metadados.metricas_teste.acuracia * 100) }}%</strong>
-        <span>acurácia</span>
+      <div>
+        <dt>{{ metadados.classes|length }}</dt>
+        <dd>gêneros musicais</dd>
       </div>
-      <div class="indicador">
-        <strong>{{ metadados.classes|length }}</strong>
-        <span>gêneros</span>
+      <div>
+        <dt>{{ '{:,}'.format(metadados.base_de_dados.observacoes_apos_preprocessamento).replace(',', '.') }}</dt>
+        <dd>faixas na seleção</dd>
       </div>
-      <div class="indicador">
-        <strong>{{ '{:,}'.format(metadados.base_de_dados.observacoes_apos_preprocessamento).replace(',', '.') }}</strong>
-        <span>faixas</span>
-      </div>
-    </div>
-  </div>
-</header>
+    </dl>
+  </header>
 
-<main class="container">
+  {# ------------------------------------------------- formulario + resultado #}
+  <div class="palco">
 
-  <!-- ------------------------------------------------ painel do formulario -->
-  <section class="cartao formulario-area">
-    <div class="cartao-topo">
-      <h2>Características da faixa</h2>
-      <p>Ajuste os atributos acústicos e o modelo indicará o gênero mais provável.</p>
-    </div>
+    <section class="cartao-form">
 
-    <div class="acoes-rapidas">
-      <button type="button" class="btn btn-secundario" id="btn-exemplo">
-        🎲 Carregar faixa real da base
-      </button>
-      <select id="seletor-genero" class="seletor" aria-label="Filtrar exemplo por gênero">
-        <option value="">Qualquer gênero</option>
-        {% for c in classes %}
-          <option value="{{ c }}">{{ emojis[c] }} {{ rotulos[c] }}</option>
-        {% endfor %}
-      </select>
-      <button type="button" class="btn btn-texto" id="btn-limpar">Restaurar padrões</button>
-    </div>
-
-    <div id="faixa-carregada" class="faixa-carregada oculto">
-      <span class="faixa-rotulo">Faixa carregada</span>
-      <strong id="faixa-nome"></strong>
-      <span id="faixa-artista"></span>
-      <span class="etiqueta-real">gênero real: <b id="faixa-genero"></b></span>
-    </div>
-
-    <form id="formulario" novalidate>
-      <div class="grade-campos">
-        {% for f in features %}
-          {% set i = info[f] %}
-          <div class="campo" data-feature="{{ f }}">
-            <label for="campo-{{ f }}">
-              {{ i.rotulo }}
-              <span class="dica" tabindex="0" role="note"
-                    aria-label="{{ i.descricao }}" data-dica="{{ i.descricao }}">?</span>
-            </label>
-
-            {% if f == 'explicit' %}
-              <div class="alternador">
-                <input type="checkbox" id="campo-{{ f }}-check" class="alternador-check">
-                <label for="campo-{{ f }}-check" class="alternador-visual"></label>
-                <span class="alternador-texto" id="texto-{{ f }}">Não</span>
-                <input type="hidden" id="campo-{{ f }}" name="{{ f }}" value="0"
-                       data-min="0" data-max="1">
-              </div>
-            {% else %}
-              <div class="linha-controle">
-                <input type="range" id="faixa-{{ f }}" class="deslizante"
-                       min="{{ i.min }}" max="{{ i.max }}" step="{{ i.passo }}"
-                       value="{{ i.padrao }}">
-                <input type="number" id="campo-{{ f }}" name="{{ f }}"
-                       class="numero" min="{{ i.min }}" max="{{ i.max }}"
-                       step="{{ i.passo }}" value="{{ i.padrao }}"
-                       data-min="{{ i.min }}" data-max="{{ i.max }}"
-                       data-padrao="{{ i.padrao }}">
-              </div>
-              {% if f == 'duration_ms' %}
-                <small class="auxiliar" id="auxiliar-duration">≈ 3min 30s</small>
-              {% endif %}
-            {% endif %}
-          </div>
-        {% endfor %}
+      <div id="faixa-carregada" class="faixa-carregada oculto">
+        <div class="faixa-capa" id="faixa-capa"></div>
+        <div class="faixa-info">
+          <span class="rotulo-mini">Faixa carregada</span>
+          <strong id="faixa-nome"></strong>
+          <span id="faixa-artista"></span>
+        </div>
+        <span class="pilula-escura">Gênero real: <b id="faixa-genero"></b></span>
       </div>
 
-      <div class="rodape-formulario">
-        <button type="submit" class="btn btn-primario" id="btn-prever">
-          <span class="btn-texto-conteudo">Prever gênero</span>
-          <span class="carregando oculto" aria-hidden="true"></span>
+      <div class="acoes">
+        <button type="button" class="btn btn-escuro" id="btn-exemplo">
+          <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h3.5c2 0 3 1 4.2 2.8l2.6 4.4c1.2 1.8 2.2 2.8 4.2 2.8H21M18 13l3 3-3 3M3 18h3.5c1.5 0 2.4-.6 3.3-1.7M21 8h-3.5c-1.5 0-2.4.6-3.3 1.7M18 5l3 3-3 3"/></svg>
+          Carregar faixa real da base
         </button>
-        <p class="aviso-erro oculto" id="aviso-erro" role="alert"></p>
+        <div class="seletor-caixa">
+          <select id="seletor-genero" class="seletor" aria-label="Filtrar exemplo por gênero">
+            <option value="">Qualquer gênero</option>
+            {% for c in classes %}
+              <option value="{{ c }}">{{ rotulos[c] }}</option>
+            {% endfor %}
+          </select>
+          <svg class="icone seta-select" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </div>
+        <button type="button" class="btn btn-texto" id="btn-limpar">
+          <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4"/></svg>
+          Restaurar padrões
+        </button>
       </div>
-    </form>
-  </section>
 
-  <!-- ----------------------------------------------------- painel resultado -->
-  <aside class="coluna-lateral">
+      <form id="formulario" novalidate>
+        <div class="grade-campos">
+          {% for f in features %}
+            {% set i = info[f] %}
+            <div class="campo" data-feature="{{ f }}">
+              <div class="campo-topo">
+                <label for="campo-{{ f }}">{{ i.rotulo }}</label>
+                <span class="dica" tabindex="0" role="note"
+                      aria-label="{{ i.descricao }}" data-dica="{{ i.descricao }}">?</span>
+              </div>
 
-    <section class="cartao resultado-area" id="resultado" aria-live="polite">
+              {% if f == 'explicit' %}
+                <div class="alternador">
+                  <input type="checkbox" id="campo-{{ f }}-check" class="alternador-check">
+                  <label for="campo-{{ f }}-check" class="alternador-visual"></label>
+                  <span class="alternador-texto" id="texto-{{ f }}">Não</span>
+                  <input type="hidden" id="campo-{{ f }}" name="{{ f }}" value="0"
+                         data-min="0" data-max="1">
+                </div>
+              {% else %}
+                <div class="linha-controle">
+                  <div class="trilho">
+                    <input type="range" id="faixa-{{ f }}" class="deslizante"
+                           min="{{ i.min }}" max="{{ i.max }}" step="{{ i.passo }}"
+                           value="{{ i.padrao }}">
+                    <div class="marcas" aria-hidden="true"></div>
+                  </div>
+                  <input type="number" id="campo-{{ f }}" name="{{ f }}"
+                         class="numero" min="{{ i.min }}" max="{{ i.max }}"
+                         step="{{ i.passo }}" value="{{ i.padrao }}"
+                         data-min="{{ i.min }}" data-max="{{ i.max }}"
+                         data-padrao="{{ i.padrao }}">
+                </div>
+                <div class="limites">
+                  <span>{{ '%g'|format(i.min) }}{% if f == 'loudness' %} dB{% endif %}</span>
+                  {% if f == 'duration_ms' %}
+                    <span id="auxiliar-duration">≈ 3min 30s</span>
+                  {% else %}
+                    <span>{{ '%g'|format(i.max) }}{% if f == 'loudness' %} dB{% endif %}</span>
+                  {% endif %}
+                </div>
+              {% endif %}
+            </div>
+          {% endfor %}
+        </div>
+
+        <div class="rodape-form">
+          <div>
+            <span class="rotulo-mini">Características da faixa</span>
+            <p>{{ features|length }} atributos. Uma nova perspectiva.</p>
+          </div>
+          <button type="submit" class="btn btn-rosa" id="btn-prever">
+            <span class="btn-texto-conteudo">Prever gênero</span>
+            <span class="carregando oculto" aria-hidden="true"></span>
+            <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+          </button>
+        </div>
+        <p class="aviso-erro oculto" id="aviso-erro" role="alert"></p>
+      </form>
+    </section>
+
+    {# ------------------------------------------------------ resultado #}
+    <section class="cartao-resultado arte-jazz" id="resultado" aria-live="polite">
+      <span class="rotulo-mini">Gênero previsto</span>
+
       <div class="estado-vazio" id="estado-vazio">
-        <div class="estado-vazio-icone">🎧</div>
-        <h3>Aguardando previsão</h3>
-        <p>Preencha o formulário e clique em <strong>Prever gênero</strong>.</p>
+        <h2>Qual é<br>o gênero?</h2>
+        <div class="arte-resultado">{{ arte("jazz") }}</div>
+        <p>Ajuste os atributos ou carregue uma faixa real e clique em <strong>Prever gênero</strong>.</p>
       </div>
 
       <div class="resultado-conteudo oculto" id="resultado-conteudo">
-        <span class="resultado-rotulo">Gênero previsto</span>
-        <div class="resultado-principal">
-          <span class="resultado-emoji" id="resultado-emoji"></span>
-          <h3 id="resultado-genero"></h3>
+        <div class="resultado-cabeca">
+          <h2 id="resultado-genero"></h2>
+          <span class="pilula-contorno">
+            <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>
+            Análise concluída
+          </span>
         </div>
+        <span class="oculto" id="resultado-emoji"></span>
+        <div class="arte-resultado" id="resultado-arte"></div>
 
-        <div class="medidor-confianca">
-          <div class="medidor-topo">
-            <span>Confiança do modelo</span>
-            <strong id="resultado-confianca"></strong>
-          </div>
-          <div class="medidor-trilha">
-            <div class="medidor-barra" id="medidor-barra"></div>
-          </div>
-          <p class="texto-confianca" id="texto-confianca"></p>
-        </div>
+        <span class="confianca-rotulo">Confiança do modelo</span>
+        <strong class="confianca-valor" id="resultado-confianca"></strong>
+        <div class="medidor-trilha"><div class="medidor-barra" id="medidor-barra"></div></div>
+        <p class="texto-confianca" id="texto-confianca"></p>
 
         <div class="comparacao oculto" id="comparacao">
-          <span id="comparacao-texto"></span>
+          <svg class="icone" viewBox="0 0 24 24" aria-hidden="true"><path id="comparacao-icone" d="M5 12l5 5L20 7"/></svg>
+          <div>
+            <strong id="comparacao-titulo"></strong>
+            <span id="comparacao-texto"></span>
+          </div>
         </div>
-
-        <div class="ranking">
-          <h4>Probabilidade por gênero</h4>
-          <ul id="lista-ranking"></ul>
-        </div>
-
-        <p class="nota-rodape">
-          As probabilidades vêm de <code>predict_proba</code> do Naive Bayes.
-          Por causa da hipótese de independência entre atributos, elas tendem a
-          ser otimistas e devem ser lidas como <em>ordem de preferência</em>
-          entre os gêneros, não como probabilidades calibradas.
-        </p>
       </div>
     </section>
+  </div>
 
-    <section class="cartao sobre-area">
-      <h3>Sobre o modelo</h3>
-      <dl class="lista-descricao">
-        <dt>Algoritmo</dt><dd>{{ metadados.algoritmo }}</dd>
-        <dt>Base de dados</dt>
-        <dd>
-          {{ metadados.base_de_dados.nome }} —
-          {{ '{:,}'.format(metadados.base_de_dados.observacoes_originais).replace(',', '.') }}
-          faixas, {{ metadados.base_de_dados.generos_originais }} gêneros
-        </dd>
-        <dt>Variável-alvo</dt><dd><code>{{ metadados.variavel_alvo }}</code> ({{ metadados.classes|length }} classes)</dd>
-        <dt>Variáveis preditoras</dt><dd>{{ metadados.features|length }} atributos</dd>
-        <dt>Treino / teste</dt>
-        <dd>{{ '{:,}'.format(metadados.n_treino).replace(',', '.') }} /
-            {{ '{:,}'.format(metadados.n_teste).replace(',', '.') }} faixas (80 / 20)</dd>
-      </dl>
-
-      <div class="metricas-grade">
-        <div><strong>{{ '%.3f'|format(metadados.metricas_teste.acuracia) }}</strong><span>Acurácia</span></div>
-        <div><strong>{{ '%.3f'|format(metadados.metricas_teste.precisao_macro) }}</strong><span>Precisão</span></div>
-        <div><strong>{{ '%.3f'|format(metadados.metricas_teste.revocacao_macro) }}</strong><span>Revocação</span></div>
-        <div><strong>{{ '%.3f'|format(metadados.metricas_teste.f1_macro) }}</strong><span>F1-Score</span></div>
+  {# ---------------------------------------------- probabilidade por genero #}
+  <section class="secao-ranking">
+    <div class="secao-cabeca">
+      <div>
+        <h2>Probabilidade por gênero</h2>
+        <p>Compare os dez gêneros e descubra a ordem de preferência do modelo.</p>
       </div>
-      <p class="nota-rodape">
-        Métricas medidas no conjunto de teste, com média macro entre as
-        {{ metadados.classes|length }} classes. O acaso acertaria 10%.
+      <span class="secao-nota" id="ranking-nota">Faça uma previsão para ordenar</span>
+    </div>
+
+    <ol class="grade-generos" id="lista-ranking">
+      {% for c in classes %}
+        <li class="genero-cartao" data-classe="{{ c }}">
+          <div class="genero-arte arte-{{ c }}">
+            <span class="genero-indice"><b class="indice-num">{{ '%02d'|format(loop.index) }}</b> / {{ rotulos[c]|upper }}</span>
+            <span class="pilula-match">Maior match</span>
+            {{ arte(c) }}
+          </div>
+          <div class="genero-legenda">
+            <strong>{{ rotulos[c] }}</strong>
+            <span class="genero-pct">—</span>
+          </div>
+          <div class="genero-trilha"><div class="genero-barra"></div></div>
+        </li>
+      {% endfor %}
+    </ol>
+
+    <div class="nota-importante">
+      <span class="rotulo-mini">Um detalhe importante</span>
+      <p>
+        As probabilidades vêm de <code>predict_proba</code> do Naive Bayes. Pela hipótese de
+        independência entre atributos, elas podem ser otimistas.<br>
+        Leia como ordem de preferência entre os gêneros, não como probabilidades calibradas.
       </p>
-    </section>
+    </div>
+  </section>
 
-  </aside>
+  {# ------------------------------------------------------------ sobre #}
+  <section class="painel-sobre">
+    <div class="sobre-texto">
+      <span class="rotulo-mini rotulo-lima">Sobre o modelo</span>
+      <h2>Como o modelo aprende</h2>
+      <p>Naive Bayes aplicado às características acústicas do Spotify.</p>
+
+      <span class="rotulo-mini rotulo-lima">Algoritmo</span>
+      <p>{{ metadados.algoritmo }}</p>
+
+      <span class="rotulo-mini rotulo-lima">Base de dados</span>
+      <p>
+        {{ metadados.base_de_dados.nome }} ·
+        {{ '{:,}'.format(metadados.base_de_dados.observacoes_originais).replace(',', '.') }}
+        faixas, {{ metadados.base_de_dados.generos_originais }} gêneros
+      </p>
+
+      <p class="sobre-rodape">
+        <code>{{ metadados.variavel_alvo }}</code> · {{ metadados.classes|length }} classes
+        <span class="barra-sep">/</span>
+        {{ metadados.features|length }} atributos preditores
+      </p>
+    </div>
+
+    <div class="sobre-numeros">
+      <span class="rotulo-mini rotulo-lima">O modelo em números</span>
+      <div class="metricas">
+        <div><strong class="cor-rosa">{{ '%.3f'|format(metadados.metricas_teste.acuracia) }}</strong><span>Acurácia</span></div>
+        <div><strong class="cor-ciano">{{ '%.3f'|format(metadados.metricas_teste.precisao_macro) }}</strong><span>Precisão</span></div>
+        <div><strong class="cor-lilas">{{ '%.3f'|format(metadados.metricas_teste.revocacao_macro) }}</strong><span>Revocação</span></div>
+        <div><strong class="cor-laranja">{{ '%.3f'|format(metadados.metricas_teste.f1_macro) }}</strong><span>F1-score</span></div>
+      </div>
+      <p class="sobre-legenda">Médias macro no conjunto de teste · {{ metadados.classes|length }} classes</p>
+
+      <div class="divisao-topo">
+        <span class="rotulo-mini rotulo-lima">Divisão treino / teste</span>
+        <span>{{ '{:,}'.format(metadados.n_treino).replace(',', '.') }} /
+              {{ '{:,}'.format(metadados.n_teste).replace(',', '.') }} faixas</span>
+      </div>
+      <div class="divisao-trilha"><div class="divisao-barra"></div></div>
+      <div class="divisao-legenda"><span>80% treino</span><span>20% teste</span></div>
+
+      <p class="sobre-legenda">Para comparar: uma escolha ao acaso acertaria 10%.</p>
+    </div>
+  </section>
+
+  <footer class="rodape">
+    Trabalho Final de Probabilidade e Estatística · Engenharia da Computação · IFCE ·
+    Prof. Valberto Feitosa · Ana Luíza, Ana Vírna & Maria <Fieldset:disabled></Fieldset:disabled>ernanda
+  </footer>
 </main>
 
-<footer class="rodape">
-  <p>
-    Trabalho Final de <strong>Probabilidade e Estatística</strong> ·
-    Engenharia da Computação · IFCE ·
-    Professor Valberto Feitosa
-  </p>
-  <p class="rodape-fino">
-    Modelo treinado em {{ metadados.treinado_em }} ·
-    scikit-learn {{ metadados.versao_scikit_learn }} ·
-    Base: Spotify Tracks Dataset (Kaggle)
-  </p>
-</footer>
-
-<script>
-  window.CONFIG = {
-    features: {{ features|tojson }},
-    info: {{ info|tojson }}
-  };
+<script id="config" type="application/json">
+  {{ {"features": features, "info": info, "rotulos": rotulos,
+      "urlImagens": url_for('static', filename='img/')}|tojson }}
 </script>
 <script src="{{ url_for('static', filename='aplicacao.js') }}"></script>
 </body>

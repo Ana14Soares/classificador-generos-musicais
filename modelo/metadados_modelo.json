@@ -1,9 +1,9 @@
 {
   "projeto": "Classificacao de generos musicais com Naive Bayes",
   "disciplina": "Probabilidade e Estatistica - IFCE",
-  "treinado_em": "2026-11-22 22:59:03",
+  "treinado_em": "2026-11-28 20:59:16",
   "versao_scikit_learn": "1.6.1",
-  "versao_python": "3.9.6",
+  "versao_python": "3.12.9",
   "base_de_dados": {
     "nome": "Spotify Tracks Dataset",
     "fonte": "https://www.kaggle.com/datasets/maharshipandya/-spotify-tracks-dataset",
@@ -17,7 +17,7 @@
     "nb"
   ],
   "melhores_hiperparametros": {
-    "discretizar__n_bins": 24,
+    "discretizar__n_bins": 20,
     "discretizar__strategy": "quantile",
     "nb__alpha": 0.1
   },
@@ -48,30 +48,27 @@
   },
   "features": [
     "danceability",
-    "energy",
     "loudness",
     "speechiness",
     "acousticness",
     "instrumentalness",
-    "liveness",
     "valence",
     "tempo",
     "duration_ms",
-    "explicit",
     "popularity"
   ],
   "n_treino": 7548,
   "n_teste": 1887,
   "metricas_teste": {
-    "acuracia": 0.8283,
-    "precisao_macro": 0.8278,
-    "revocacao_macro": 0.8263,
-    "f1_macro": 0.8261,
-    "precisao_ponderada": 0.8292,
-    "revocacao_ponderada": 0.8283,
-    "f1_ponderado": 0.8278,
-    "confianca_media_acerto": 0.9343,
-    "confianca_media_erro": 0.7562
+    "acuracia": 0.8267,
+    "precisao_macro": 0.8242,
+    "revocacao_macro": 0.8239,
+    "f1_macro": 0.823,
+    "precisao_ponderada": 0.8265,
+    "revocacao_ponderada": 0.8267,
+    "f1_ponderado": 0.8255,
+    "confianca_media_acerto": 0.922,
+    "confianca_media_erro": 0.7304
   },
-  "f1_macro_validacao_cruzada": 0.8092
+  "f1_macro_validacao_cruzada": 0.8128
 }

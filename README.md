@@ -22,10 +22,10 @@ disponibilização do modelo treinado em uma aplicação web.
 | **Observações (após pré-processamento)** | 9.435 faixas |
 | **Variável-alvo** | `track_genre` (categórica) |
 | **Classes** | 10 gêneros musicais |
-| **Variáveis preditoras** | 12 atributos |
+| **Variáveis preditoras** | 9 atributos (reduzidos de 12 candidatos) |
 | **Algoritmo** | Naive Bayes (`CategoricalNB` com discretização por quantis) |
-| **Acurácia no teste** | **82,83 %** |
-| **F1-Score macro** | **0,8261** |
+| **Acurácia no teste** | **82,78 %** |
+| **F1-Score macro** | **0,8251** |
 
 > O acaso acertaria 10 % em um problema balanceado de 10 classes.
 > O modelo é **8,3× melhor que o acaso**.
@@ -35,7 +35,7 @@ disponibilização do modelo treinado em uma aplicação web.
 ## 2. Estrutura de pastas
 
 ```
-2-Trabalho-Final/
+classificador-generos-musicais/
 ├── README.md                        ← este arquivo (documentação do projeto)
 ├── requirements.txt                 ← dependências com versões fixadas
 │
@@ -45,7 +45,7 @@ disponibilização do modelo treinado em uma aplicação web.
 ├── src/                             ← código de análise e treinamento
 │   ├── preparacao.py                ← configuração central e pré-processamento
 │   ├── 00_justificativa_subconjunto.py  ← experimento que justifica as 10 classes
-│   ├── 00b_selecao_de_features.py   ← experimento que justifica as 12 features
+│   ├── 00b_selecao_de_features.py   ← experimentos que justificam as 9 variáveis
 │   ├── 01_analise_exploratoria.py   ← AED + geração das figuras
 │   └── 02_treinar_modelo.py         ← treino, avaliação e salvamento do modelo
 │
@@ -63,7 +63,7 @@ disponibilização do modelo treinado em uma aplicação web.
 │
 ├── relatorio/
 │   ├── RELATORIO.md                 ← relatório técnico completo
-│   └── figuras/                     ← 10 figuras geradas pelos scripts
+│   └── figuras/                     ← figuras geradas pelos scripts
 │
 └── resultados/                      ← tabelas (.csv) geradas pelos scripts
 ```
@@ -75,7 +75,7 @@ disponibilização do modelo treinado em uma aplicação web.
 ### 3.1. Preparar o ambiente
 
 ```bash
-cd 2-Trabalho-Final
+cd classificador-generos-musicais
 python3 -m venv .venv
 source .venv/bin/activate          # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
@@ -92,7 +92,7 @@ e deve ser salvo em `dados/raw/dataset.csv`.
 
 ```bash
 python src/00_justificativa_subconjunto.py   # (opcional) justifica a escolha das classes
-python src/00b_selecao_de_features.py        # (opcional) justifica a escolha das features
+python src/00b_selecao_de_features.py        # (opcional) justifica a escolha das 9 variáveis
 python src/01_analise_exploratoria.py        # análise exploratória + figuras
 python src/02_treinar_modelo.py              # treina, avalia e salva o modelo
 ```
@@ -143,7 +143,7 @@ A justificativa completa dessa escolha está na
 
 ## 5. Variáveis preditoras
 
-As 12 variáveis usadas no treinamento, todas estatisticamente significativas
+As **9 variáveis** usadas no treinamento, todas estatisticamente significativas
 (ANOVA, *p* < 0,001):
 
 | # | Variável | Descrição | Razão F |
@@ -152,14 +152,15 @@ As 12 variáveis usadas no treinamento, todas estatisticamente significativas
 | 2 | `danceability` | Adequação para dançar | 2.398,5 |
 | 3 | `acousticness` | Confiança de que a faixa é acústica | 2.339,3 |
 | 4 | `loudness` | Volume médio em dB | 1.827,6 |
-| 5 | `energy` | Intensidade e atividade percebidas | 1.558,7 |
-| 6 | `instrumentalness` | Ausência de vocais | 1.120,0 |
-| 7 | `valence` | Positividade musical | 965,8 |
-| 8 | `liveness` | Indício de gravação ao vivo | 592,0 |
-| 9 | `explicit` | Letra explícita (0/1) | 539,2 |
-| 10 | `popularity` | Índice de popularidade (0–100) | 260,8 |
-| 11 | `tempo` | Andamento em BPM | 190,5 |
-| 12 | `duration_ms` | Duração em milissegundos | 85,2 |
+| 5 | `instrumentalness` | Ausência de vocais | 1.120,0 |
+| 6 | `valence` | Positividade musical | 965,8 |
+| 7 | `popularity` | Índice de popularidade (0–100) | 260,8 |
+| 8 | `tempo` | Andamento em BPM | 190,5 |
+| 9 | `duration_ms` | Duração em milissegundos | 85,2 |
+
+Partiu-se de 12 candidatas. `energy`, `liveness` e `explicit` foram removidas
+por **eliminação retroativa com validação cruzada**, sem perda de desempenho
+(F1-macro 0,809 com 12 variáveis e 0,811 com 9). Detalhes na seção 8.
 
 ---
 
@@ -167,23 +168,23 @@ As 12 variáveis usadas no treinamento, todas estatisticamente significativas
 
 ### 6.1. Comparação entre variantes do Naive Bayes
 
-Validação cruzada (5 *folds*) no conjunto de treinamento:
+Validação cruzada (5 *folds*) no conjunto de treinamento, com as 9 variáveis:
 
 | Modelo | Acurácia | F1-macro |
 |---|---|---|
 | Linha de base (classe majoritária) | 0,1056 | — |
-| `GaussianNB` | 0,5440 | 0,5270 |
-| Yeo-Johnson + `GaussianNB` | 0,6435 | 0,6061 |
-| **Discretização + `CategoricalNB`** | **0,8035** | **0,8006** |
+| `GaussianNB` | 0,5428 | 0,5256 |
+| Yeo-Johnson + `GaussianNB` | 0,7273 | 0,7170 |
+| **Discretização + `CategoricalNB`** | **0,8112** | **0,8081** |
 
 ### 6.2. Desempenho final (conjunto de teste, 1.887 faixas)
 
 | Métrica | Valor |
 |---|---|
-| Acurácia | **0,8283** |
-| Precisão (macro) | 0,8278 |
-| Revocação (macro) | 0,8263 |
-| F1-Score (macro) | 0,8261 |
+| Acurácia | **0,8278** |
+| Precisão (macro) | 0,8263 |
+| Revocação (macro) | 0,8255 |
+| F1-Score (macro) | 0,8251 |
 
 Métricas por gênero, matriz de confusão e análise dos erros estão no
 [relatório técnico](relatorio/RELATORIO.md).
@@ -194,8 +195,8 @@ Métricas por gênero, matriz de confusão e análise dos erros estão no
 
 ### Front-end (`app/templates/index.html`, `app/static/`)
 
-* Página HTML com formulário contendo os **12 campos** correspondentes às
-  variáveis do treinamento;
+* Página HTML com formulário contendo os **9 campos** correspondentes às
+  variáveis do treinamento (gerados automaticamente a partir de `FEATURES`);
 * Cada campo tem **controle deslizante + campo numérico sincronizados**, com
   faixa de valores válidos e descrição em *tooltip*;
 * Botão **“Prever gênero”**;
@@ -232,13 +233,17 @@ formulário.
    A análise exploratória mostrou forte assimetria nas variáveis
    (`duration_ms`: +8,12; `speechiness`: +2,64), violando a hipótese de
    normalidade. A discretização por quantis elimina essa suposição e eleva o
-   F1-macro de 0,527 para 0,801.
+   F1-macro de 0,526 para 0,808.
 
-3. **Por que 12 variáveis e não 15?**
-   O experimento em `src/00b_selecao_de_features.py` mostra que `explicit` e
-   `popularity` elevam o F1-macro de 0,730 para 0,814, enquanto `key`, `mode` e
-   `time_signature` acrescentam apenas +0,0006 — ruído. Foram excluídas por
-   parcimônia.
+3. **Por que 9 variáveis?**
+   Das 15 colunas numéricas, `key`, `mode` e `time_signature` foram excluídas
+   primeiro (ganho de apenas +0,0006). Em seguida, a eliminação retroativa
+   (ambos em `src/00b_selecao_de_features.py`)
+   mostrou que `energy`, `liveness` e `explicit` também são dispensáveis:
+   `energy` é redundante com `loudness` (ρ = 0,72) e `acousticness`
+   (ρ = −0,70), e o sinal de `explicit` já está contido em `speechiness` e
+   `popularity`. Abaixo de 9 variáveis o F1 começa a cair (0,803 com 7;
+   0,780 com 5).
 
 4. **Remoção de faixas ambíguas.**
    24.259 `track_id` aparecem em mais de um gênero na base original. Dentro do
@@ -247,10 +252,10 @@ formulário.
 
 5. **Sobre as probabilidades exibidas.**
    O Naive Bayes assume independência condicional entre os atributos, mas
-   `energy` e `loudness` têm correlação de Spearman de 0,72. A consequência é
-   conhecida: as probabilidades ficam super-confiantes. A interface declara
-   isso explicitamente e as trata como ordem de preferência, não como
-   probabilidades calibradas.
+   `loudness` e `acousticness` têm correlação de Spearman de −0,63. A
+   consequência é conhecida: as probabilidades ficam super-confiantes. A
+   interface declara isso explicitamente e as trata como ordem de preferência,
+   não como probabilidades calibradas.
 
 ---
 

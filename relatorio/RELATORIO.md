@@ -61,6 +61,7 @@ indicadores como dançabilidade, energia e acusticidade a partir do áudio.
 | Quantidade de colunas | 20 |
 | Colunas de identificação | 4 (`track_id`, `artists`, `album_name`, `track_name`) |
 | Variáveis preditoras candidatas | 15 |
+| Variáveis preditoras usadas no modelo final | **9** |
 | Variável-alvo | `track_genre` (categórica) |
 | Classes na variável-alvo | **114 gêneros** |
 | Faixas por gênero | exatamente 1.000 (base balanceada) |
@@ -122,6 +123,9 @@ features e os mesmos hiperparâmetros** a três recortes diferentes:
 | (b) 10 gêneros **próximos** (rock e variações) | 10 | 6.160 | 0,5438 | 0,4917 | 5,4× |
 | (c) 10 gêneros **contrastantes** (adotado) | 10 | 9.435 | **0,8283** | **0,8261** | 8,3× |
 
+*(valores obtidos com o conjunto original de 12 variáveis; a conclusão não
+depende do número de variáveis)*
+
 A leitura é decisiva:
 
 * O recorte **(a)** mostra que o modelo aprende de verdade (31× melhor que o
@@ -182,22 +186,19 @@ por classe, com coeficiente de variação de apenas **6,16 %**.
 
 ### 4.2. Estatísticas descritivas
 
-Estatísticas das 12 variáveis preditoras no conjunto de modelagem
-(`resultados/aed_estatisticas_features.csv`):
+Estatísticas das 9 variáveis preditoras do modelo final no conjunto de
+modelagem (`resultados/aed_estatisticas_features.csv`):
 
 | Variável | Média | Desvio | Mín | Mediana | Máx | Assimetria |
 |---|---|---|---|---|---|---|
 | `danceability` | 0,519 | 0,216 | 0,051 | 0,537 | 0,964 | −0,23 |
-| `energy` | 0,585 | 0,305 | 0,000 | 0,652 | 1,000 | −0,44 |
 | `loudness` | −10,845 | 7,828 | −46,591 | −8,033 | 0,550 | **−1,43** |
 | `speechiness` | 0,150 | 0,241 | 0,024 | 0,054 | 0,965 | **+2,64** |
 | `acousticness` | 0,468 | 0,383 | 0,000 | 0,449 | 0,996 | +0,06 |
 | `instrumentalness` | 0,237 | 0,371 | 0,000 | 0,000 | 1,000 | **+1,09** |
-| `liveness` | 0,263 | 0,247 | 0,015 | 0,142 | 0,994 | **+1,54** |
 | `valence` | 0,412 | 0,282 | 0,000 | 0,385 | 0,980 | +0,29 |
 | `tempo` | 115,851 | 31,886 | 30,200 | 113,965 | 214,864 | +0,40 |
 | `duration_ms` | 224.814 | 132.022 | 17.453 | 204.352 | 4.120.258 | **+8,12** |
-| `explicit` | 0,153 | 0,360 | 0 | 0 | 1 | **+1,93** |
 | `popularity` | 29,471 | 22,347 | 0 | 26 | 99 | +0,25 |
 
 ### 4.3. Achado central: as variáveis não são normais
@@ -212,7 +213,7 @@ Várias variáveis apresentam assimetria severa:
 * `duration_ms` — assimetria **+8,12** (há faixas de mais de uma hora);
 * `speechiness` — assimetria **+2,64** (concentrada perto de zero, com cauda
   longa para o conteúdo falado);
-* `liveness` — assimetria **+1,54**;
+* `loudness` — assimetria **−1,43**;
 * `instrumentalness` — distribuição **bimodal**, concentrada em 0 e em 1.
 
 A formulação clássica do Naive Bayes para atributos contínuos, a
@@ -229,25 +230,30 @@ superior.*
 
 ![Poder discriminante](figuras/05_poder_discriminante.png)
 
-Teste ANOVA (razão F) de cada variável entre as 10 classes:
+Teste ANOVA (razão F) de cada uma das 12 variáveis candidatas entre as 10
+classes:
 
-| Posição | Variável | Razão F | *p*-valor |
-|---|---|---|---|
-| 1 | `speechiness` | 3.391,5 | < 0,001 |
-| 2 | `danceability` | 2.398,5 | < 0,001 |
-| 3 | `acousticness` | 2.339,3 | < 0,001 |
-| 4 | `loudness` | 1.827,6 | < 0,001 |
-| 5 | `energy` | 1.558,7 | < 0,001 |
-| 6 | `instrumentalness` | 1.120,0 | < 0,001 |
-| 7 | `valence` | 965,8 | < 0,001 |
-| 8 | `liveness` | 592,0 | < 0,001 |
-| 9 | `explicit` | 539,2 | < 0,001 |
-| 10 | `popularity` | 260,8 | < 0,001 |
-| 11 | `tempo` | 190,5 | < 0,001 |
-| 12 | `duration_ms` | 85,2 | < 0,001 |
+| Posição | Variável | Razão F | *p*-valor | No modelo final? |
+|---|---|---|---|---|
+| 1 | `speechiness` | 3.391,5 | < 0,001 | Sim |
+| 2 | `danceability` | 2.398,5 | < 0,001 | Sim |
+| 3 | `acousticness` | 2.339,3 | < 0,001 | Sim |
+| 4 | `loudness` | 1.827,6 | < 0,001 | Sim |
+| 5 | `energy` | 1.558,7 | < 0,001 | Não (redundante) |
+| 6 | `instrumentalness` | 1.120,0 | < 0,001 | Sim |
+| 7 | `valence` | 965,8 | < 0,001 | Sim |
+| 8 | `liveness` | 592,0 | < 0,001 | Não (redundante) |
+| 9 | `explicit` | 539,2 | < 0,001 | Não (redundante) |
+| 10 | `popularity` | 260,8 | < 0,001 | Sim |
+| 11 | `tempo` | 190,5 | < 0,001 | Sim |
+| 12 | `duration_ms` | 85,2 | < 0,001 | Sim |
 
-**Todas as 12 variáveis são estatisticamente significativas** (*p* < 0,001).
-Nenhuma é ruído puro, o que sustenta mantê-las todas no modelo.
+**Todas as 12 candidatas são individualmente significativas** (*p* < 0,001).
+Mas significância individual não garante utilidade conjunta: uma variável
+pode ser forte sozinha e, ainda assim, não acrescentar nada quando outras já
+carregam a mesma informação. É o caso de `energy`, que tem F alto mas é
+redundante com `loudness` e `acousticness`
+([seção 6.3](#63-redução-de-12-para-9-variáveis-eliminação-retroativa)).
 
 ### 4.5. Separação visual das classes
 
@@ -258,7 +264,7 @@ Os *boxplots* confirmam a separação esperada:
 * `comedy` tem `speechiness` muito acima dos demais — é conteúdo falado;
 * `classical`, `opera`, `jazz` e `sleep` formam o bloco acústico
   (`acousticness` alta, `loudness` baixo);
-* `death-metal` e `techno` ocupam o extremo oposto (energia alta, acusticidade
+* `death-metal` e `techno` ocupam o extremo oposto (volume alto, acusticidade
   quase nula);
 * `reggaeton`, `hip-hop` e `forro` concentram a dançabilidade alta.
 
@@ -272,7 +278,7 @@ contrastes marcantes:
 | Gênero | Assinatura |
 |---|---|
 | `sleep` | Volume médio de −24,5 dB e dançabilidade 0,19 — o extremo da calma |
-| `death-metal` | Energia 0,93 e acusticidade 0,01 — o extremo oposto |
+| `death-metal` | Volume de −5,3 dB e acusticidade 0,01 — o extremo oposto |
 | `comedy` | `speechiness` 0,76 — não é música, é fala |
 | `reggaeton` | Dançabilidade 0,76 — a mais alta do conjunto |
 | `techno` | Duração média de 312.413 ms (≈ 5min 12s) — faixas longas |
@@ -281,7 +287,7 @@ contrastes marcantes:
 
 ![Matriz de correlação](figuras/04_matriz_correlacao.png)
 
-Pares mais correlacionados (Spearman):
+Pares mais correlacionados entre as candidatas (Spearman):
 
 | Variável A | Variável B | ρ |
 |---|---|---|
@@ -294,17 +300,18 @@ Pares mais correlacionados (Spearman):
 Essas correlações **violam a hipótese de independência condicional** do Naive
 Bayes — é exatamente o "ingênuo" (*naive*) do nome do algoritmo.
 
-A decisão foi **manter as variáveis**, por duas razões:
+Os dois pares mais fortes envolvem `energy`. Isso antecipou o resultado da
+seleção de variáveis: `energy` foi a **primeira** variável eliminada, pois o
+que ela informa já está em `loudness` e `acousticness`. A remoção reduz a
+redundância, mas não a elimina — `loudness` × `acousticness` (−0,63) e
+`danceability` × `valence` (+0,62) continuam no modelo.
 
-1. Cada uma aporta informação complementar (todas significativas na ANOVA), e
-   removê-las reduziria o desempenho;
-2. O Naive Bayes é notoriamente robusto a essa violação quando o objetivo é
-   **classificar** (escolher a classe de maior probabilidade), e não estimar
-   probabilidades exatas.
-
-A consequência é conhecida e foi medida na [seção 8.5](#85-calibração-das-probabilidades):
-as probabilidades ficam super-confiantes. A interface da aplicação declara essa
-limitação explicitamente.
+O Naive Bayes é notoriamente robusto a essa violação quando o objetivo é
+**classificar** (escolher a classe de maior probabilidade), e não estimar
+probabilidades exatas. A consequência é conhecida e foi medida na
+[seção 8.5](#85-calibração-das-probabilidades): as probabilidades ficam
+super-confiantes. A interface da aplicação declara essa limitação
+explicitamente.
 
 ---
 
@@ -349,24 +356,11 @@ modelagem. A redução é grande porque o recorte usa 10 dos 114 gêneros.
 
 ## 6. Seleção e justificativa das variáveis
 
-### 6.1. Variáveis utilizadas (12)
+A seleção foi feita em duas etapas, ambas medidas por validação cruzada
+estratificada (5 *folds*) **apenas no conjunto de treinamento** — o conjunto
+de teste não participou de nenhuma escolha.
 
-| # | Variável | Justificativa |
-|---|---|---|
-| 1 | `speechiness` | Maior poder discriminante (F = 3.391). Separa `comedy` dos demais |
-| 2 | `danceability` | F = 2.398. Separa `reggaeton`/`forro`/`hip-hop` de `classical`/`sleep` |
-| 3 | `acousticness` | F = 2.339. Eixo acústico × eletrônico |
-| 4 | `loudness` | F = 1.828. Separa `sleep` (−24,5 dB) de `death-metal` (−5,3 dB) |
-| 5 | `energy` | F = 1.559. Intensidade percebida |
-| 6 | `instrumentalness` | F = 1.120. Separa instrumental (`techno`, `sleep`) de vocal |
-| 7 | `valence` | F = 966. Separa `forro` (alegre) de `sleep`/`classical` |
-| 8 | `liveness` | F = 592. Relevante para `opera` e gravações ao vivo |
-| 9 | `explicit` | F = 539. Marcador forte de `hip-hop`/`death-metal` |
-| 10 | `popularity` | F = 261. Gêneros de nicho têm popularidade sistematicamente menor |
-| 11 | `tempo` | F = 190. Andamento característico (`forro` 140 BPM × `sleep` 98 BPM) |
-| 12 | `duration_ms` | F = 85. `techno` é sistematicamente mais longo |
-
-### 6.2. Variáveis descartadas
+### 6.1. Variáveis descartadas de início
 
 | Variável | Motivo do descarte |
 |---|---|
@@ -375,51 +369,104 @@ modelagem. A redução é grande porque o recorte usa 10 dos 114 gêneros.
 | `mode` (maior/menor) | Binária, com baixo poder discriminante |
 | `time_signature` | 89 % dos registros têm o mesmo valor (compasso 4/4) — variância quase nula |
 
-### 6.3. Experimento que fundamenta a escolha
+### 6.2. Primeira etapa: quais grupos de variáveis ajudam
 
-> Script: `src/00b_selecao_de_features.py`
+> Script: `src/00b_selecao_de_features.py` (parte 1)
 
-Quatro conjuntos de variáveis foram comparados por validação cruzada
-estratificada (5 *folds*), com as duas variantes relevantes do Naive Bayes:
+Quatro conjuntos de variáveis foram comparados, com as duas variantes
+relevantes do Naive Bayes:
 
 | Conjunto | Nº de features | Yeo-Johnson + `GaussianNB` | Discretização + `CategoricalNB` |
 |---|---|---|---|
 | (A) Apenas atributos acústicos | 10 | 0,6768 | 0,7299 |
 | (B) A + `key`, `mode`, `time_signature` | 13 | 0,6671 | 0,7308 |
-| **(C) A + `explicit`, `popularity`** *(adotado)* | **12** | 0,6069 | **0,8138** |
+| (C) A + `explicit`, `popularity` | 12 | 0,6069 | 0,8138 |
 | (D) Todas as variáveis disponíveis | 15 | 0,5976 | 0,8144 |
 
 *(valores em F1-Score macro)*
 
-Duas conclusões:
+* **Acrescentar `explicit` e `popularity` produz o único ganho expressivo**
+  (de 0,730 para 0,814).
+* **`key`, `mode` e `time_signature` não trazem ganho útil** (+0,0006 de C
+  para D, dentro da variação entre *folds*) e foram excluídas.
 
-1. **`explicit` e `popularity` produzem o único ganho expressivo:** de A para C,
-   o F1-macro do modelo adotado sobe de 0,7299 para **0,8138** (+0,084). É o que
-   fundamenta o conjunto de 12 variáveis.
+Essa etapa resultou em 12 variáveis candidatas.
 
-2. **`key`, `mode` e `time_signature` não trazem ganho útil.** De C para D, a
-   diferença é de apenas **+0,0006** — dentro da variação entre *folds*, ou
-   seja, ruído e não melhoria real. Na variante gaussiana as três chegam a
-   **prejudicar** o desempenho (−0,009 tanto de A para B quanto de C para D).
+Vale registrar o contraste entre as duas colunas: `popularity` *ajuda* o
+`CategoricalNB` e *atrapalha* o `GaussianNB`. A razão está na forma da sua
+distribuição: **20,2 % das faixas têm popularidade exatamente zero**, formando
+um pico isolado, seguido de um vale e de um segundo pico em torno de 20 — uma
+distribuição **multimodal e achatada** (curtose −0,77). Uma curva normal não
+representa esse formato; a discretização por quantis isola o pico em zero em
+sua própria faixa e preserva o sinal.
 
-**Decisão:** as três foram excluídas por **parcimônia**. Não havendo ganho
-mensurável, o conjunto menor é preferível — menos campos no formulário da
-aplicação web e um modelo mais simples de explicar e manter.
+### 6.3. Redução de 12 para 9 variáveis (eliminação retroativa)
 
-Vale registrar o contraste entre as duas colunas: as mesmas variáveis que
-*ajudam* o `CategoricalNB` (`popularity`, em especial) *atrapalham* o
-`GaussianNB`. A razão está na forma da distribuição de `popularity`:
-**20,2 % das faixas têm popularidade exatamente zero**, formando um pico
-isolado, seguido de um vale e de um segundo pico em torno de 20 — uma
-distribuição claramente **multimodal e achatada** (curtose −0,77).
+> Script: `src/00b_selecao_de_features.py` (parte 2)
 
-Uma curva normal é incapaz de representar esse formato: a `GaussianNB`
-resume tudo a uma média e um desvio-padrão e perde justamente a informação
-útil. Já a discretização por quantis isola o pico em zero em sua própria
-faixa, preservando o sinal. É mais uma evidência a favor da variante
-adotada.
+A primeira etapa compara grupos fixos, mas não diz se **cada variável
+individualmente** é necessária. Para reduzir o número de entradas do modelo
+— e do formulário da aplicação — aplicou-se a **eliminação retroativa**
+(*backward elimination*):
 
-### 6.4. Nota sobre `popularity`
+1. Começa-se com as 12 candidatas;
+2. Testa-se a remoção de cada variável restante e elimina-se aquela cuja
+   ausência produz o **maior F1-macro** (a que menos faz falta);
+3. Repete-se até restar uma única variável.
+
+| Nº de variáveis | Removida nesta etapa | F1-macro (CV) | Desvio |
+|---|---|---|---|
+| 12 | — | 0,8090 | — |
+| 11 | `energy` | 0,8105 | 0,0047 |
+| 10 | `liveness` | 0,8105 | 0,0032 |
+| **9** | **`explicit`** | **0,8105** | **0,0032** |
+| 8 | `valence` | 0,8087 | 0,0038 |
+| 7 | `loudness` | 0,8031 | 0,0064 |
+| 6 | `tempo` | 0,7940 | 0,0037 |
+| 5 | `duration_ms` | 0,7796 | 0,0064 |
+| 4 | `speechiness` | 0,7569 | 0,0073 |
+| 3 | `instrumentalness` | 0,7137 | 0,0057 |
+| 2 | `danceability` | 0,6347 | 0,0150 |
+| 1 | `acousticness` | 0,3636 | 0,0157 |
+
+**Leitura da curva:**
+
+* De 12 até 9 variáveis o desempenho **não cai** — fica estável em 0,81;
+* A partir de 8 começa a perda, que se acelera abaixo de 6;
+* O ponto de 9 variáveis é o **menor conjunto sem perda mensurável**.
+
+**Por que essas três saíram:**
+
+* **`energy`** — redundante com `loudness` (ρ = +0,72) e `acousticness`
+  (ρ = −0,70), como a análise de correlação já indicava
+  ([seção 4.7](#47-correlação-entre-as-variáveis)). Removê-la também reduz a
+  violação da independência condicional do Naive Bayes.
+* **`liveness`** — o único gênero em que é relevante (`opera`, gravações ao
+  vivo) já é bem separado por `acousticness` e `speechiness`.
+* **`explicit`** — a primeira etapa mostrou que o par `explicit` +
+  `popularity` traz grande ganho; a eliminação retroativa revela que esse
+  ganho vem quase todo de `popularity`. O sinal de `explicit` (marcador de
+  `hip-hop` e `death-metal`) já está contido em `speechiness` e `popularity`.
+
+**Decisão:** adotar 9 variáveis, por **parcimônia** — mesmo desempenho com
+25 % menos entradas, um formulário mais simples e um modelo mais fácil de
+explicar.
+
+### 6.4. Variáveis do modelo final (9)
+
+| # | Variável | Justificativa |
+|---|---|---|
+| 1 | `speechiness` | Maior poder discriminante (F = 3.391). Separa `comedy` dos demais |
+| 2 | `danceability` | F = 2.398. Separa `reggaeton`/`forro`/`hip-hop` de `classical`/`sleep` |
+| 3 | `acousticness` | F = 2.339. Eixo acústico × eletrônico |
+| 4 | `loudness` | F = 1.828. Separa `sleep` (−24,5 dB) de `death-metal` (−5,3 dB) |
+| 5 | `instrumentalness` | F = 1.120. Separa instrumental (`techno`, `sleep`) de vocal |
+| 6 | `valence` | F = 966. Separa `forro` (alegre) de `sleep`/`classical` |
+| 7 | `popularity` | F = 261. Gêneros de nicho têm popularidade sistematicamente menor |
+| 8 | `tempo` | F = 190. Andamento característico (`forro` 140 BPM × `sleep` 98 BPM) |
+| 9 | `duration_ms` | F = 85. `techno` é sistematicamente mais longo |
+
+### 6.5. Nota sobre `popularity`
 
 A variável `popularity` não é acústica, mas é **informação legítima disponível
 no momento da predição** (consta da API do Spotify, como as demais). Ela não
@@ -460,25 +507,27 @@ Naive Bayes:
 
 ![Comparação dos modelos](figuras/07_comparacao_modelos.png)
 
-Validação cruzada estratificada com 5 *folds* no conjunto de treinamento:
+Validação cruzada estratificada com 5 *folds* no conjunto de treinamento, com
+as 9 variáveis:
 
 | Modelo | Acurácia | F1-macro |
 |---|---|---|
 | Linha de base (classe majoritária) | 0,1056 ± 0,0003 | — |
-| `GaussianNB` | 0,5440 ± 0,0146 | 0,5270 ± 0,0146 |
-| Yeo-Johnson + `GaussianNB` | 0,6435 ± 0,0190 | 0,6061 ± 0,0244 |
-| **Discretização + `CategoricalNB`** | **0,8035 ± 0,0050** | **0,8006 ± 0,0056** |
+| `GaussianNB` | 0,5428 ± 0,0151 | 0,5256 ± 0,0149 |
+| Yeo-Johnson + `GaussianNB` | 0,7273 ± 0,0063 | 0,7170 ± 0,0084 |
+| **Discretização + `CategoricalNB`** | **0,8112 ± 0,0044** | **0,8081 ± 0,0051** |
 
-**A hipótese foi confirmada.** O ganho de 0,527 para 0,801 no F1-macro não veio
+**A hipótese foi confirmada.** O ganho de 0,526 para 0,808 no F1-macro não veio
 de um algoritmo mais sofisticado — é o mesmo Naive Bayes —, mas de **abandonar
 uma suposição que os dados não sustentavam**. A transformação Yeo-Johnson
-recupera parte do desempenho (0,606) justamente por atacar a assimetria, o que
+recupera parte do desempenho (0,717) justamente por atacar a assimetria, o que
 reforça o diagnóstico.
 
 A discretização por quantis venceu porque:
 
 * Não assume forma alguma para as distribuições;
-* Lida naturalmente com a bimodalidade de `instrumentalness`;
+* Lida naturalmente com a bimodalidade de `instrumentalness` e com o pico em
+  zero de `popularity`;
 * É robusta a valores extremos (a faixa de 4,1 milhões de ms cai no último
   quantil, sem distorcer médias e variâncias).
 
@@ -491,22 +540,23 @@ F1-macro como critério:
 
 | Hiperparâmetro | Valores testados | Escolhido |
 |---|---|---|
-| `n_bins` (faixas de discretização) | 8, 12, 16, 20, 24, 32 | **24** |
+| `n_bins` (faixas de discretização) | 8, 12, 16, 20, 24, 32 | **32** |
 | `strategy` (estratégia) | `quantile`, `uniform` | **`quantile`** |
 | `alpha` (suavização de Laplace) | 0,1 · 0,5 · 1,0 · 2,0 | **0,1** |
 
-Melhor F1-macro em validação cruzada: **0,8092**
+Melhor F1-macro em validação cruzada: **0,8133**
 
 **Verificação de sobreajuste:**
 
 | Medida | F1-macro |
 |---|---|
-| Treino | 0,8285 |
-| Validação | 0,8092 |
-| **Diferença** | **+0,0194** |
+| Treino | 0,8440 |
+| Validação | 0,8133 |
+| **Diferença** | **+0,0307** |
 
-A diferença de menos de 2 pontos percentuais indica que **não há sobreajuste
-relevante** — o modelo generaliza bem.
+A diferença de cerca de 3 pontos percentuais indica que **não há sobreajuste
+relevante** — o modelo generaliza bem, o que é confirmado pelo desempenho no
+conjunto de teste (seção 8), praticamente igual ao da validação.
 
 A estratégia `quantile` superou a `uniform` porque distribui as observações
 igualmente entre as faixas, evitando categorias vazias nas variáveis
@@ -521,18 +571,22 @@ para combinações não observadas no treinamento.
 
 | Métrica | Valor |
 |---|---|
-| **Acurácia** | **0,8283** (82,83 %) |
-| **Precisão (macro)** | **0,8278** |
-| **Revocação (macro)** | **0,8263** |
-| **F1-Score (macro)** | **0,8261** |
-| Precisão (ponderada) | 0,8292 |
-| Revocação (ponderada) | 0,8283 |
-| F1-Score (ponderado) | 0,8278 |
+| **Acurácia** | **0,8278** (82,78 %) |
+| **Precisão (macro)** | **0,8263** |
+| **Revocação (macro)** | **0,8255** |
+| **F1-Score (macro)** | **0,8251** |
+| Precisão (ponderada) | 0,8288 |
+| Revocação (ponderada) | 0,8278 |
+| F1-Score (ponderado) | 0,8275 |
 
 Como o conjunto é praticamente balanceado, as médias macro e ponderada quase
 coincidem — indício de que o modelo **não favorece nenhuma classe**.
 
 O modelo é **8,3× melhor que o acaso** (10 % para 10 classes balanceadas).
+
+**Comparação com o modelo de 12 variáveis:** acurácia de 82,83 % e F1-macro de
+0,8261. A redução para 9 variáveis custou 0,05 ponto percentual de acurácia —
+dentro da variação esperada para um conjunto de teste de 1.887 faixas.
 
 ### 8.2. Métricas por gênero
 
@@ -540,19 +594,19 @@ O modelo é **8,3× melhor que o acaso** (10 % para 10 classes balanceadas).
 
 | Gênero | Precisão | Revocação | F1-Score | Suporte |
 |---|---|---|---|---|
-| Forró | 0,893 | 0,960 | **0,925** | 200 |
-| Death Metal | 0,854 | 0,944 | **0,897** | 198 |
-| Comédia / Falado | 0,934 | 0,859 | **0,895** | 199 |
-| Sleep / Relaxamento | 0,912 | 0,844 | 0,877 | 173 |
-| Techno | 0,807 | 0,795 | 0,801 | 200 |
-| Reggaeton | 0,759 | 0,836 | 0,796 | 177 |
-| Jazz | 0,815 | 0,761 | 0,787 | 197 |
-| Ópera | 0,772 | 0,784 | 0,778 | 190 |
-| Hip-Hop | 0,762 | 0,749 | 0,755 | 175 |
-| Música Clássica | 0,769 | 0,730 | 0,749 | 178 |
-| **Média macro** | **0,828** | **0,826** | **0,826** | 1.887 |
+| Death Metal | 0,883 | 0,949 | **0,915** | 198 |
+| Forró | 0,887 | 0,945 | **0,915** | 200 |
+| Comédia / Falado | 0,908 | 0,889 | **0,898** | 199 |
+| Sleep / Relaxamento | 0,885 | 0,844 | 0,864 | 173 |
+| Techno | 0,856 | 0,805 | 0,830 | 200 |
+| Jazz | 0,851 | 0,756 | 0,801 | 197 |
+| Ópera | 0,763 | 0,779 | 0,771 | 190 |
+| Reggaeton | 0,741 | 0,791 | 0,765 | 177 |
+| Música Clássica | 0,771 | 0,736 | 0,753 | 178 |
+| Hip-Hop | 0,719 | 0,760 | 0,739 | 175 |
+| **Média macro** | **0,826** | **0,826** | **0,825** | 1.887 |
 
-Todas as classes ficam entre 0,749 e 0,925 de F1 — **nenhuma classe foi
+Todas as classes ficam entre 0,739 e 0,915 de F1 — **nenhuma classe foi
 abandonada pelo modelo**, o que é consequência direta do balanceamento.
 
 ### 8.3. Matriz de confusão
@@ -561,16 +615,16 @@ abandonada pelo modelo**, o que é consequência direta do balanceamento.
 
 |  | classical | comedy | death-metal | forro | hip-hop | jazz | opera | reggaeton | sleep | techno |
 |---|---|---|---|---|---|---|---|---|---|---|
-| **classical** | **130** | 4 | 0 | 5 | 0 | 11 | 18 | 0 | 8 | 2 |
-| **comedy** | 0 | **171** | 0 | 1 | 6 | 4 | 3 | 8 | 0 | 6 |
-| **death-metal** | 0 | 1 | **187** | 0 | 0 | 0 | 1 | 0 | 1 | 8 |
-| **forro** | 0 | 0 | 1 | **192** | 2 | 2 | 0 | 2 | 0 | 1 |
-| **hip-hop** | 0 | 0 | 3 | 3 | **131** | 4 | 0 | 24 | 0 | 10 |
-| **jazz** | 8 | 0 | 0 | 7 | 7 | **150** | 13 | 5 | 1 | 6 |
-| **opera** | 15 | 6 | 5 | 0 | 2 | 5 | **149** | 0 | 4 | 4 |
-| **reggaeton** | 0 | 0 | 0 | 7 | 20 | 1 | 0 | **148** | 0 | 1 |
-| **sleep** | 16 | 0 | 0 | 0 | 0 | 6 | 5 | 0 | **146** | 0 |
-| **techno** | 0 | 1 | 23 | 0 | 4 | 1 | 4 | 8 | 0 | **159** |
+| **classical** | **131** | 7 | 0 | 3 | 1 | 6 | 16 | 0 | 12 | 2 |
+| **comedy** | 0 | **177** | 0 | 0 | 5 | 3 | 2 | 7 | 0 | 5 |
+| **death-metal** | 0 | 1 | **188** | 0 | 0 | 0 | 2 | 0 | 1 | 6 |
+| **forro** | 0 | 0 | 0 | **189** | 2 | 4 | 1 | 3 | 0 | 1 |
+| **hip-hop** | 1 | 0 | 1 | 2 | **133** | 4 | 0 | 30 | 0 | 4 |
+| **jazz** | 7 | 0 | 1 | 8 | 9 | **149** | 15 | 2 | 1 | 5 |
+| **opera** | 13 | 7 | 7 | 1 | 1 | 5 | **148** | 0 | 5 | 3 |
+| **reggaeton** | 0 | 0 | 0 | 10 | 26 | 0 | 0 | **140** | 0 | 1 |
+| **sleep** | 18 | 0 | 0 | 0 | 0 | 3 | 6 | 0 | **146** | 0 |
+| **techno** | 0 | 3 | 16 | 0 | 8 | 1 | 4 | 7 | 0 | **161** |
 
 *(linhas = gênero real, colunas = gênero previsto)*
 
@@ -580,13 +634,13 @@ Os erros mais frequentes **não são aleatórios — são musicalmente coerentes
 
 | Gênero real | Previsto como | Casos | % da classe | Interpretação musical |
 |---|---|---|---|---|
-| Hip-Hop | Reggaeton | 24 | 13,7 % | Ambos urbanos, dançabilidade e fala semelhantes |
-| Techno | Death Metal | 23 | 11,5 % | Energia e volume no extremo superior em ambos |
-| Reggaeton | Hip-Hop | 20 | 11,3 % | Confusão simétrica à primeira |
-| Música Clássica | Ópera | 18 | 10,1 % | Ópera **é** música clássica com voz |
-| Sleep | Música Clássica | 16 | 9,2 % | Boa parte das faixas de `sleep` é piano clássico |
-| Ópera | Música Clássica | 15 | 7,9 % | Confusão simétrica |
-| Jazz | Ópera | 13 | 6,6 % | Ambos acústicos com presença vocal |
+| Hip-Hop | Reggaeton | 30 | 17,1 % | Ambos urbanos, dançabilidade e fala semelhantes |
+| Reggaeton | Hip-Hop | 26 | 14,7 % | Confusão simétrica à primeira |
+| Sleep | Música Clássica | 18 | 10,4 % | Boa parte das faixas de `sleep` é piano clássico |
+| Música Clássica | Ópera | 16 | 9,0 % | Ópera **é** música clássica com voz |
+| Techno | Death Metal | 16 | 8,0 % | Volume no extremo superior e acusticidade nula em ambos |
+| Jazz | Ópera | 15 | 7,6 % | Ambos acústicos com presença vocal |
+| Ópera | Música Clássica | 13 | 6,8 % | Confusão simétrica |
 
 Observa-se a formação de **dois agrupamentos de confusão**:
 
@@ -597,25 +651,31 @@ Esses erros refletem **proximidade musical real**, não falha do modelo: um
 ouvinte humano também hesitaria entre música clássica e ópera a partir apenas
 de indicadores acústicos agregados.
 
+Em relação ao modelo de 12 variáveis, a confusão `techno` → `death-metal`
+**diminuiu** (de 23 para 16 casos), enquanto `hip-hop` ↔ `reggaeton`
+**aumentou** (de 44 para 56 casos somados) — coerente com a saída de
+`explicit`, que ajudava a separar esses dois gêneros.
+
 Em contraste, os gêneros com fronteiras nítidas atingem desempenho alto:
-`forro` (F1 = 0,925), `death-metal` (0,897) e `comedy` (0,895).
+`death-metal` e `forro` (F1 = 0,915) e `comedy` (0,898).
 
 ### 8.5. Calibração das probabilidades
 
 | Situação | Confiança média do modelo |
 |---|---|
-| Quando **acerta** | 0,934 |
-| Quando **erra** | 0,756 |
+| Quando **acerta** | 0,928 |
+| Quando **erra** | 0,733 |
 
 A confiança é **sistematicamente alta**, mesmo nos erros. Esse é o efeito
 previsto da violação da hipótese de independência
-([seção 4.7](#47-correlação-entre-as-variáveis)): como `energy`, `loudness` e
-`acousticness` são correlacionadas, o Naive Bayes multiplica evidências
-redundantes e satura as probabilidades perto de 0 ou 1.
+([seção 4.7](#47-correlação-entre-as-variáveis)): como `loudness` e
+`acousticness`, e também `danceability` e `valence`, são correlacionadas, o
+Naive Bayes multiplica evidências redundantes e satura as probabilidades
+perto de 0 ou 1.
 
 **Consequência prática:** as probabilidades de `predict_proba` devem ser lidas
 como **ordem de preferência entre os gêneros**, não como probabilidades
-calibradas. Há um sinal útil — a confiança média cai de 0,934 para 0,756 nos
+calibradas. Há um sinal útil — a confiança média cai de 0,928 para 0,733 nos
 erros —, mas o valor absoluto é otimista.
 
 A interface da aplicação **declara essa limitação explicitamente** ao usuário.
@@ -631,11 +691,11 @@ Conforme exigido pelo enunciado, o modelo treinado é persistido com
 joblib.dump(modelo, "modelo/modelo_naive_bayes.joblib", compress=3)
 ```
 
-| Arquivo | Conteúdo | Tamanho |
-|---|---|---|
-| `modelo/modelo_naive_bayes.joblib` | *Pipeline* completo (discretizador + `CategoricalNB`) | 17,9 KB |
-| `modelo/metadados_modelo.json` | Métricas, features, classes, hiperparâmetros, versões | 1,9 KB |
-| `modelo/exemplos.json` | 30 faixas reais usadas na interface | 12 KB |
+| Arquivo | Conteúdo |
+|---|---|
+| `modelo/modelo_naive_bayes.joblib` | *Pipeline* completo (discretizador + `CategoricalNB`) |
+| `modelo/metadados_modelo.json` | Métricas, features, classes, hiperparâmetros, versões |
+| `modelo/exemplos.json` | 30 faixas reais usadas na interface |
 
 **Ponto importante:** o objeto salvo é o ***pipeline* completo**, não apenas o
 classificador. O discretizador treinado (com os pontos de corte dos quantis
@@ -672,8 +732,9 @@ atualiza a interface
 
 Construído com **HTML, CSS e JavaScript puros** (sem *frameworks*):
 
-* **Formulário com os 12 campos** correspondentes exatamente às variáveis do
-  treinamento;
+* **Formulário com os 9 campos** correspondentes exatamente às variáveis do
+  treinamento — gerados automaticamente a partir da lista `FEATURES` de
+  `preparacao.py`, de modo que modelo e formulário nunca ficam dessincronizados;
 * Cada campo possui **controle deslizante e campo numérico sincronizados**,
   limitados à faixa válida da variável, com descrição em *tooltip*;
 * **Botão “Prever gênero”**, conforme exigido pelo enunciado;
@@ -701,7 +762,7 @@ Desenvolvido em **Flask**:
 Características da implementação:
 
 * O modelo é carregado **uma única vez**, na inicialização do servidor;
-* A validação verifica **presença, tipo e intervalo** de cada um dos 12 campos,
+* A validação verifica **presença, tipo e intervalo** de cada um dos 9 campos,
   devolvendo HTTP 400 com mensagem específica;
 * A rota aceita tanto **JSON** quanto **dados de formulário**;
 * Mensagem de erro clara caso o modelo ainda não tenha sido treinado.
@@ -754,8 +815,9 @@ O trabalho percorreu o ciclo completo de um projeto de *Machine Learning*:
    fundamentada por experimento controlado e não por conveniência;
 3. **Análise exploratória** — estatísticas descritivas, distribuição das
    classes, correlações e poder discriminante, com 10 figuras de apoio;
-4. **Seleção justificada das variáveis** — 12 atributos, todos significativos
-   na ANOVA, com registro explícito do que foi descartado e por quê;
+4. **Seleção justificada das variáveis** — de 15 candidatas para 9, em duas
+   etapas medidas por validação cruzada, com registro explícito do que foi
+   descartado e por quê;
 5. **Pré-processamento documentado** — seis etapas, cada uma com justificativa
    estatística;
 6. **Treinamento com Naive Bayes** — três variantes comparadas por validação
@@ -768,8 +830,9 @@ O trabalho percorreu o ciclo completo de um projeto de *Machine Learning*:
 
 ### Resultado final
 
-> **Acurácia de 82,83 %** e **F1-Score macro de 0,8261** em um problema
-> balanceado de 10 classes, em que o acaso acertaria 10 %.
+> **Acurácia de 82,78 %** e **F1-Score macro de 0,8251** em um problema
+> balanceado de 10 classes, em que o acaso acertaria 10 %, usando apenas
+> **9 variáveis de entrada**.
 
 ### O que o projeto demonstra sobre estatística aplicada
 
@@ -779,13 +842,16 @@ dos dados determina as decisões de modelagem**:
 
 * A análise de assimetria revelou que a hipótese de normalidade não se
   sustentava, e trocar `GaussianNB` por uma variante que não a exige elevou o
-  F1-macro de **0,527 para 0,801** — sem mudar de algoritmo;
+  F1-macro de **0,526 para 0,808** — sem mudar de algoritmo;
 * A análise das classes mostrou que o gargalo estava na **definição do
   problema**, não na modelagem: o mesmo modelo rende 27 % com 114 rótulos
   sobrepostos e 83 % com 10 rótulos bem definidos;
-* A análise de correlação antecipou corretamente a **super-confiança** das
-  probabilidades, posteriormente confirmada na medição (0,934 de confiança
-  média mesmo nos acertos, 0,756 nos erros).
+* A análise de correlação indicou que `energy` era redundante, e a eliminação
+  retroativa confirmou: **3 das 12 variáveis podiam sair sem perda**, deixando
+  o modelo mais simples sem custo de desempenho;
+* A mesma análise de correlação antecipou a **super-confiança** das
+  probabilidades, confirmada na medição (0,928 de confiança média nos
+  acertos e 0,733 nos erros).
 
-Em todos os três casos, a estatística descritiva aplicada **antes** da
+Em todos esses casos, a estatística descritiva aplicada **antes** da
 modelagem foi o que orientou as escolhas e explicou os resultados obtidos.

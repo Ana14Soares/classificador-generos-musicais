@@ -94,7 +94,27 @@ EMOJIS = {
 }
 
 #: Variaveis preditoras (features) utilizadas no treinamento.
+#
+#  Conjunto reduzido de 12 para 9 variaveis por eliminacao retroativa
+#  (backward elimination) com validacao cruzada: a cada passo foi removida a
+#  variavel cuja ausencia menos reduzia o F1-macro. ``energy``, ``liveness`` e
+#  ``explicit`` sairam sem perda mensuravel (F1-macro em CV: 0,809 com 12
+#  variaveis e 0,811 com 9). Ver ``src/00b_selecao_de_features.py``.
 FEATURES = [
+    "danceability",
+    "loudness",
+    "speechiness",
+    "acousticness",
+    "instrumentalness",
+    "valence",
+    "tempo",
+    "duration_ms",
+    "popularity",
+]
+
+#: Variaveis candidatas avaliadas antes da reducao (usadas no experimento de
+#: eliminacao e na analise exploratoria).
+FEATURES_CANDIDATAS = [
     "danceability",
     "energy",
     "loudness",
