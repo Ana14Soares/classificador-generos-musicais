@@ -1,7 +1,7 @@
 {
   "projeto": "Classificacao de generos musicais com Naive Bayes",
   "disciplina": "Probabilidade e Estatistica - IFCE",
-  "treinado_em": "2026-11-28 20:59:16",
+  "treinado_em": "2026-12-01 14:02:57",
   "versao_scikit_learn": "1.6.1",
   "versao_python": "3.12.9",
   "base_de_dados": {
